@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>資訊管理系 - 國立勤益科技大學</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        /* 漢堡選單樣式 */
+        .hamburger {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            cursor: pointer;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .hamburger:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .hamburger span {
+            width: 30px;
+            height: 3px;
+            background: #4a5568;
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .hamburger.active span:nth-child(1) {
+            transform: rotate(45deg) translate(8px, 8px);
+        }
+
+        .hamburger.active span:nth-child(2) {
+            opacity: 0;
+        }
+
+        .hamburger.active span:nth-child(3) {
+            transform: rotate(-45deg) translate(8px, -8px);
+        }
+
+        /* 搜尋欄樣式 */
+        .search-container {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1001;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 25px;
+            padding: 10px 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .search-box:hover {
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .search-box input {
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 1rem;
+            width: 200px;
+            color: #4a5568;
+            font-family: "Microsoft JhengHei", Arial, sans-serif;
+        }
+
+        .search-box input::placeholder {
+            color: #a0aec0;
+        }
+
+        .search-box button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: #667eea;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            transition: transform 0.2s ease;
+        }
+
+        .search-box button:hover {
+            transform: scale(1.1);
+        }
+
+        /* 搜尋結果面板 */
+        .search-results {
+            position: absolute;
+            top: 60px;
+            right: 0;
+            width: 400px;
+            max-height: 500px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+            overflow-y: auto;
+            display: none;
+            animation: slideDown 0.3s ease;
+        }
+
+        .search-results.active {
+            display: block;
+        }
+
+        .search-results-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: bold;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .close-search {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background 0.2s ease;
+        }
+
+        .close-search:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .search-result-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid #e2e8f0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .search-result-item:hover {
+            background: #f7fafc;
+            padding-left: 25px;
+        }
+
+        .search-result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-title {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .result-category {
+            font-size: 0.85rem;
+            color: #a0aec0;
+            margin-bottom: 5px;
+        }
+
+        .result-content {
+            font-size: 0.9rem;
+            color: #4a5568;
+        }
+
+        .no-results {
+            padding: 40px 20px;
+            text-align: center;
+            color: #a0aec0;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 側邊選單 */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -300px;
+            width: 300px;
+            height: 100vh;
+            background: linear-gradient(180deg, #2d3748 0%, #1a202c 100%);
+            z-index: 999;
+            transition: left 0.4s ease;
+            box-shadow: 4px 0 15px rgba(0, 0, 0, 0.3);
+            overflow-y: auto;
+        }
+
+        .sidebar.active {
+            left: 0;
+        }
+
+        .sidebar-header {
+            padding: 30px 20px;
+            background: rgba(102, 126, 234, 0.2);
+            border-bottom: 2px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .sidebar-header h2 {
+            color: #fff;
+            font-size: 1.3rem;
+            text-align: center;
+        }
+
+        .menu-list {
+            list-style: none;
+            padding: 20px 0;
+        }
+
+        .menu-list li {
+            margin: 0;
+        }
+
+        .menu-list a {
+            display: block;
+            padding: 18px 30px;
+            color: #e2e8f0;
+            text-decoration: none;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+
+        .menu-list a:hover {
+            background: rgba(102, 126, 234, 0.3);
+            border-left-color: #667eea;
+            padding-left: 40px;
+            color: #fff;
+        }
+
+        /* 遮罩層 */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 998;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* 主要內容 */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            position: relative;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.3);
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, 
+                rgb(255, 0, 0),
+                rgb(255, 127, 0),
+                rgb(255, 255, 0),
+                rgb(127, 255, 0),
+                rgb(0, 255, 0),
+                rgb(0, 255, 127),
+                rgb(0, 255, 255),
+                rgb(0, 127, 255),
+                rgb(0, 0, 255),
+                rgb(127, 0, 255),
+                rgb(255, 0, 255),
+                rgb(255, 0, 127),
+                rgb(255, 0, 0)
+            );
+            background-size: 400% 100%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: rgbFlow 8s linear infinite;
+            filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.3)) 
+                    drop-shadow(2px 2px 8px rgba(0, 0, 0, 0.3));
+        }
+
+        @keyframes rgbFlow {
+            0% {
+                background-position: 0% 50%;
+            }
+            100% {
+                background-position: 400% 50%;
+            }
+        }
+
+        .header p {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1.2rem;
+        }
+
+        /* 公告欄區域 */
+        .announcements {
+            max-width: 900px;
+            margin: 0 auto 50px;
+        }
+
+        .announcement-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-button {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #4a5568;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab-button:hover {
+            background: rgba(255, 255, 255, 1);
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .tab-button.active {
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+            color: white;
+            box-shadow: 0 6px 25px rgba(255, 107, 53, 0.4);
+        }
+
+        .announcement-content {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            animation: fadeInUp 0.5s ease;
+        }
+
+        .announcement-content h3 {
+            color: #667eea;
+            font-size: 1.6rem;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .announcement-item {
+            padding: 15px;
+            border-bottom: 1px solid #e2e8f0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-radius: 5px;
+        }
+
+        .announcement-item:hover {
+            background: #f7fafc;
+            padding-left: 20px;
+            color: #667eea;
+        }
+
+        .announcement-item:last-child {
+            border-bottom: none;
+        }
+
+        .date {
+            color: #a0aec0;
+            font-size: 0.9rem;
+            margin-right: 10px;
+        }
+
+        /* 頁尾 */
+        footer {
+            background: rgba(26, 32, 44, 0.95);
+            color: white;
+            padding: 40px 20px;
+            margin-top: 50px;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .footer-content h3 {
+            color: #667eea;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+
+        .footer-content p {
+            line-height: 1.8;
+            margin: 10px 0;
+            color: #e2e8f0;
+        }
+
+        .contact-info {
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 10px;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .announcements {
+                grid-template-columns: 1fr;
+            }
+
+            .search-container {
+                position: static;
+                margin: 0 0 20px 0;
+                width: 100%;
+            }
+
+            .search-results {
+                width: 100%;
+                right: 0;
+                left: 0;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            .search-box input {
+                width: calc(100% - 50px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 漢堡選單按鈕 -->
+    <div class="hamburger" onclick="toggleMenu()">
+        <span></span>
+        <span></span>
+        <span></span>
+    </div>
+
+    <!-- 側邊選單 -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>選單</h2>
+        </div>
+        <ul class="menu-list">
+            <li><a href="https://recruit.ncut.edu.tw/">招生訊息</a></li>
+            <li><a href="https://mis.ncut.edu.tw/p/426-1025-6.php?Lang=zh-tw">關於本系</a></li>
+            <li><a href="https://mis.ncut.edu.tw/p/426-1025-10.php?Lang=zh-tw">檔案下載</a></li>
+            <li><a href="https://mis.ncut.edu.tw/p/426-1025-4.php?Lang=zh-tw">課程資訊</a></li>
+            <li><a href="https://mis.ncut.edu.tw/p/426-1025-5.php?Lang=zh-tw">師資介紹</a></li>
+            <li><a href="https://www.ncut.edu.tw">學校首頁</a></li>
+        </ul>
+    </div>
+
+    <!-- 遮罩層 -->
+    <div class="overlay" onclick="toggleMenu()"></div>
+
+    <!-- 主要內容 -->
+    <div class="container">
+        <!-- 搜尋欄 -->
+        <div class="search-container">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="搜尋內容..." onkeyup="handleSearch(event)">
+                <button onclick="performSearch()">🔍</button>
+            </div>
+            <div class="search-results" id="searchResults">
+                <div class="search-results-header">
+                    <span>搜尋結果</span>
+                    <button class="close-search" onclick="closeSearch()">×</button>
+                </div>
+                <div id="resultsContainer"></div>
+            </div>
+        </div>
+
+        <div class="header">
+            <h1>資訊管理系</h1>
+            <p>Department of Information Management</p>
+            <p>國立勤益科技大學</p>
+        </div>
+
+        <div class="announcements">
+            <!-- 公告標籤按鈕 -->
+            <div class="announcement-tabs">
+                <button class="tab-button active" onclick="switchTab('important')">
+                    📢 重要公告
+                </button>
+                <button class="tab-button" onclick="switchTab('honor')">
+                    🏆 榮譽榜
+                </button>
+                <button class="tab-button" onclick="switchTab('undergraduate')">
+                    📚 大學部專班公告
+                </button>
+                <button class="tab-button" onclick="switchTab('graduate')">
+                    🎓 碩士專班公告
+                </button>
+            </div>
+
+            <!-- 公告內容區 -->
+            <div class="announcement-content" id="announcement-display">
+                <h3>📢 重要公告</h3>
+                <div class="announcement-item">
+                    <span class="date">2024/12/01</span>
+                    <span>113學年度第一學期期末考試時間公告</span>
+                </div>
+                <div class="announcement-item">
+                    <span class="date">2024/11/28</span>
+                    <span>校慶活動相關訊息通知</span>
+                </div>
+                <div class="announcement-item">
+                    <span class="date">2024/11/25</span>
+                    <span>系學會幹部改選公告</span>
+                </div>
+                <div class="announcement-item">
+                    <span class="date">2024/11/20</span>
+                    <span>教學意見調查實施通知</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 頁尾 -->
+    <footer>
+        <div class="footer-content">
+            <h3>資訊管理系</h3>
+            <p>© 2022 NCUT MIS Website</p>
+            <p>國立勤益科技大學 資訊管理系</p>
+            <p>Department of Information Management National Chin-Yi University of Technology</p>
+            <div class="contact-info">
+                <p><strong>TEL:</strong> (04)23924505 ext:7911(網頁), 7912(課務), 7916(產攜), 6101(產碩)</p>
+                <p><strong>FAX:</strong> (04)23923725</p>
+                <p><strong>地址:</strong> 411030臺中市太平區坪林里中山路二段57號</p>
+                <p>No.57, Sec. 2, Zhongshan Rd., Taiping Dist., Taichung 411030, Taiwan (R.O.C.)</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // 可搜尋的內容資料庫
+        const searchableContent = [
+            // 選單項目
+            { title: '首頁', category: '選單', content: '返回網站首頁', link: '#home' },
+            { title: '招生訊息', category: '選單', content: '查看最新招生資訊與入學相關訊息', link: 'https://recruit.ncut.edu.tw/' },
+            { title: '關於本系', category: '選單', content: '了解資訊管理系的歷史與特色', link: '#about' },
+            { title: '檔案下載', category: '選單', content: '下載系上相關表格與文件', link: 'https://mis.ncut.edu.tw/p/426-1025-10.php?Lang=zh-tw' },
+            { title: '課程資訊', category: '選單', content: '查詢課程規劃與課表資訊', link: '#courses' },
+            { title: '師資介紹', category: '選單', content: '認識本系優秀的教師團隊', link: 'https://mis.ncut.edu.tw/p/426-1025-5.php?Lang=zh-tw' },
+            { title: '學校首頁', category: '選單', content: '前往國立勤益科技大學首頁', link: 'https://www.ncut.edu.tw' },
+            
+            // 公告內容
+            { title: '期末考試', category: '重要公告', content: '113學年度第一學期期末考試時間公告', link: '#' },
+            { title: '校慶活動', category: '重要公告', content: '校慶活動相關訊息通知', link: '#' },
+            { title: '系學會', category: '重要公告', content: '系學會幹部改選公告', link: '#' },
+            { title: '教學意見', category: '重要公告', content: '教學意見調查實施通知', link: '#' },
+            
+            { title: '專題競賽', category: '榮譽榜', content: '恭賀本系學生榮獲全國專題競賽第一名', link: '#' },
+            { title: '研究計畫', category: '榮譽榜', content: '本系教師榮獲科技部研究計畫補助', link: '#' },
+            { title: '黑客松', category: '榮譽榜', content: '學生團隊獲得黑客松競賽優勝', link: '#' },
+            { title: '創業成果', category: '榮譽榜', content: '畢業校友創業成果榮登媒體報導', link: '#' },
+            
+            { title: '專題製作', category: '大學部專班', content: '113學年度專題製作題目繳交截止日期', link: '#' },
+            { title: '校外實習', category: '大學部專班', content: '校外實習說明會時間公告', link: '#' },
+            { title: '企業參訪', category: '大學部專班', content: '企業參訪活動報名開始', link: '#' },
+            { title: '選修課程', category: '大學部專班', content: '大學部選修課程加退選公告', link: '#' },
+            
+            { title: '論文計畫', category: '碩士專班', content: '碩士論文計畫書審查時程公告', link: '#' },
+            { title: '碩士招生', category: '碩士專班', content: '114學年度碩士班招生簡章公告', link: '#' },
+            { title: '專題演講', category: '碩士專班', content: '碩士專班專題演講活動通知', link: '#' },
+            { title: '論文發表', category: '碩士專班', content: '研究生論文發表會徵稿啟事', link: '#' },
+            
+            // 聯絡資訊
+            { title: '聯絡電話', category: '聯絡資訊', content: '電話:(04)23924505 分機7911(網頁),7912(課務),7916(產攜),6101(產碩)', link: '#' },
+            { title: '系所地址', category: '聯絡資訊', content: '411030臺中市太平區坪林里中山路二段57號', link: '#' },
+            { title: '傳真號碼', category: '聯絡資訊', content: 'FAX:(04)23923725', link: '#' }
+        ];
+
+        function performSearch() {
+            const searchTerm = document.getElementById('searchInput').value.trim().toLowerCase();
+            
+            if (searchTerm === '') {
+                closeSearch();
+                return;
+            }
+
+            const results = searchableContent.filter(item => 
+                item.title.toLowerCase().includes(searchTerm) ||
+                item.content.toLowerCase().includes(searchTerm) ||
+                item.category.toLowerCase().includes(searchTerm)
+            );
+
+            displayResults(results, searchTerm);
+        }
+
+        function displayResults(results, searchTerm) {
+            const resultsContainer = document.getElementById('resultsContainer');
+            const searchResults = document.getElementById('searchResults');
+            
+            if (results.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div class="no-results">
+                        <p>找不到與「${searchTerm}」相關的內容</p>
+                        <p style="font-size: 0.9rem; margin-top: 10px;">請嘗試其他關鍵字</p>
+                    </div>
+                `;
+            } else {
+                let html = '';
+                results.forEach(result => {
+                    html += `
+                        <div class="search-result-item" onclick="navigateTo('${result.link}')">
+                            <div class="result-title">${highlightText(result.title, searchTerm)}</div>
+                            <div class="result-category">${result.category}</div>
+                            <div class="result-content">${highlightText(result.content, searchTerm)}</div>
+                        </div>
+                    `;
+                });
+                resultsContainer.innerHTML = html;
+            }
+            
+            searchResults.classList.add('active');
+        }
+
+        function highlightText(text, searchTerm) {
+            if (!searchTerm) return text;
+            const regex = new RegExp(`(${searchTerm})`, 'gi');
+            return text.replace(regex, '<span style="background-color: #ffd700; font-weight: bold;">$1</span>');
+        }
+
+        function handleSearch(event) {
+            if (event.key === 'Enter') {
+                performSearch();
+            }
+        }
+
+        function closeSearch() {
+            document.getElementById('searchResults').classList.remove('active');
+            document.getElementById('searchInput').value = '';
+        }
+
+        function navigateTo(link) {
+            if (link.startsWith('http')) {
+                window.location.href = link;
+            } else if (link !== '#') {
+                window.location.hash = link;
+            }
+            closeSearch();
+        }
+
+        // 點擊搜尋結果外部時關閉
+        document.addEventListener('click', function(event) {
+            const searchContainer = document.querySelector('.search-container');
+            const searchResults = document.getElementById('searchResults');
+            
+            if (!searchContainer.contains(event.target) && searchResults.classList.contains('active')) {
+                closeSearch();
+            }
+        });
+
+        // 公告資料
+        const announcements = {
+            important: {
+                title: '📢 重要公告',
+                items: [
+                    { date: '2024/12/01', content: '113學年度第一學期期末考試時間公告' },
+                    { date: '2024/11/28', content: '校慶活動相關訊息通知' },
+                    { date: '2024/11/25', content: '系學會幹部改選公告' },
+                    { date: '2024/11/20', content: '教學意見調查實施通知' }
+                ]
+            },
+            honor: {
+                title: '🏆 榮譽榜',
+                items: [
+                    { date: '2024/11/30', content: '恭賀本系學生榮獲全國專題競賽第一名' },
+                    { date: '2024/11/22', content: '本系教師榮獲科技部研究計畫補助' },
+                    { date: '2024/11/15', content: '學生團隊獲得黑客松競賽優勝' },
+                    { date: '2024/11/10', content: '畢業校友創業成果榮登媒體報導' }
+                ]
+            },
+            undergraduate: {
+                title: '📚 大學部專班公告',
+                items: [
+                    { date: '2024/12/02', content: '113學年度專題製作題目繳交截止日期' },
+                    { date: '2024/11/27', content: '校外實習說明會時間公告' },
+                    { date: '2024/11/18', content: '企業參訪活動報名開始' },
+                    { date: '2024/11/12', content: '大學部選修課程加退選公告' }
+                ]
+            },
+            graduate: {
+                title: '🎓 碩士專班公告',
+                items: [
+                    { date: '2024/12/03', content: '碩士論文計畫書審查時程公告' },
+                    { date: '2024/11/26', content: '114學年度碩士班招生簡章公告' },
+                    { date: '2024/11/19', content: '碩士專班專題演講活動通知' },
+                    { date: '2024/11/14', content: '研究生論文發表會徵稿啟事' }
+                ]
+            }
+        };
+
+        function switchTab(tabName) {
+            // 更新按鈕狀態
+            const buttons = document.querySelectorAll('.tab-button');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // 更新內容
+            const display = document.getElementById('announcement-display');
+            const data = announcements[tabName];
+            
+            let html = `<h3>${data.title}</h3>`;
+            data.items.forEach(item => {
+                html += `
+                    <div class="announcement-item">
+                        <span class="date">${item.date}</span>
+                        <span>${item.content}</span>
+                    </div>
+                `;
+            });
+            
+            display.innerHTML = html;
+
+            // 重新綁定點擊事件
+            bindAnnouncementClicks();
+        }
+
+        function bindAnnouncementClicks() {
+            document.querySelectorAll('.announcement-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    this.style.backgroundColor = '#f7fafc';
+                    setTimeout(() => {
+                        this.style.backgroundColor = 'transparent';
+                    }, 300);
+                });
+            });
+        }
+
+        function toggleMenu() {
+            const hamburger = document.querySelector('.hamburger');
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.overlay');
+            
+            hamburger.classList.toggle('active');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+
+        // 點擊選單項目後自動關閉選單
+        document.querySelectorAll('.menu-list a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                if (this.getAttribute('href').startsWith('#')) {
+                    toggleMenu();
+                }
+            });
+        });
+
+        // 初始化公告項目點擊效果
+        bindAnnouncementClicks();
+    </script>
+</body>
+</html>
